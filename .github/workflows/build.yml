@@ -8,6 +8,10 @@ on:
       tag:
         description: Release tag that holds xcode.zip
         required: true
+      xcode26:
+        description: "true = newest Xcode 26 (Unity Ads / GMA 13 pods are built with Xcode 26; older Xcode fails to link swift_coroFrameAlloc)"
+        required: false
+        default: "false"
 permissions:
   contents: read
 jobs:
@@ -22,6 +26,12 @@ jobs:
           gh release download "${{ inputs.tag }}" --repo "${{ github.repository }}" --pattern xcode.zip
           unzip -q xcode.zip -d proj
           chmod +x proj/*.sh || true  # zipped on Windows: restore the exec bit the Xcode run-script phases need
+      - name: Xcode 26 (optional)
+        if: ${{ inputs.xcode26 == 'true' }}
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          test -n "$X" && sudo xcode-select -s "$X/Contents/Developer"
+          xcodebuild -version
       - name: CocoaPods (Firebase)
         working-directory: proj
         run: |
